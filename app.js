@@ -358,6 +358,31 @@ async function fetchImageBySearch(site){
     !isMapImage(pg.thumbnail.source));
   imgCache[site.id] = hit ? hit.thumbnail.source : "";
 }
+async function fetchImageFromArticle(site){
+  /* 代表画像が地図等だった場合、記事内の写真から拾う */
+  for(const cand of imgCandidates(site).slice(0,3)){
+    const url = "https://ja.wikipedia.org/w/api.php?action=query&prop=images" +
+      "&format=json&formatversion=2&imlimit=50&redirects=1&origin=*" +
+      "&titles=" + encodeURIComponent(cand);
+    const data = await (await fetch(url)).json();
+    const page = ((data.query||{}).pages||[])[0];
+    if(!page || !page.images) continue;
+    const file = page.images.map(im=>im.title).find(t=>
+      /\.(jpe?g)$/i.test(t) && !isMapImage(t) &&
+      !/icon|logo|flag|coat|emblem|symbol|commons|wikidata/i.test(t));
+    if(!file) continue;
+    const url2 = "https://ja.wikipedia.org/w/api.php?action=query&prop=imageinfo" +
+      "&format=json&formatversion=2&iiprop=url&iiurlwidth=640&origin=*" +
+      "&titles=" + encodeURIComponent(file);
+    const data2 = await (await fetch(url2)).json();
+    const pg2 = ((data2.query||{}).pages||[])[0];
+    const info = pg2 && pg2.imageinfo && pg2.imageinfo[0];
+    if(info && (info.thumburl || info.url)){
+      imgCache[site.id] = info.thumburl || info.url;
+      return;
+    }
+  }
+}
 async function hydrateImages(sites, searchFallback){
   if(typeof fetch !== "function") return;
   applyImages();
@@ -369,6 +394,11 @@ async function hydrateImages(sites, searchFallback){
     const rest = missing.filter(s=>!imgCache[s.id]).slice(0, searchFallback ? 12 : 30);
     for(let i=0;i<rest.length;i+=6){
       await Promise.all(rest.slice(i,i+6).map(s=>fetchImageBySearch(s).catch(()=>{})));
+      applyImages();
+    }
+    const rest2 = rest.filter(s=>!imgCache[s.id]);
+    for(let i=0;i<rest2.length;i+=6){
+      await Promise.all(rest2.slice(i,i+6).map(s=>fetchImageFromArticle(s).catch(()=>{})));
       applyImages();
     }
     saveImgCache();

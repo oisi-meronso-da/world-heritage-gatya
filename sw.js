@@ -1,6 +1,6 @@
 /* 世界遺産ガチャ Service Worker: アプリ一式をキャッシュして高速・オフライン対応 */
-const CACHE = "world-heritage-gatya-v8";
-const ASSETS = ["./", "./index.html", "./data.js?v=8", "./app.js?v=8",
+const CACHE = "world-heritage-gatya-v9";
+const ASSETS = ["./", "./index.html", "./data.js?v=9", "./app.js?v=9",
   "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", event => {
