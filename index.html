@@ -126,7 +126,16 @@
   .card.UR{border-color:var(--ur); box-shadow:0 0 22px rgba(255,79,216,.45)}
   .card.SSR{border-color:var(--ssr); box-shadow:0 0 18px rgba(255,201,60,.35)}
   .card.SR{border-color:var(--sr)} .card.R{border-color:var(--r)} .card.C{border-color:#46557e}
-  .card-art{height:104px; display:flex; align-items:center; justify-content:center; font-size:52px; position:relative}
+  .card-art{height:104px; display:flex; align-items:center; justify-content:center; font-size:52px; position:relative; overflow:hidden}
+  .card-img,.fx-img,.modal-img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+  .card-art .rarity,.card-art .year,.card-art .new,.card-art .fav{z-index:2}
+  .fx-art{overflow:hidden} .fx-rarity,.fx-new{z-index:2}
+  .fx-mini{overflow:hidden} .fx-mini-img{position:absolute; inset:0; width:100%; height:100%;
+    object-fit:cover; opacity:.5}
+  .fx-mini b,.fx-mini span,.fx-mini small,.fx-mini em{position:relative; z-index:2}
+  .modal .art{position:relative; overflow:hidden; min-height:150px; display:flex;
+    align-items:center; justify-content:center}
+  .modal .art span{position:relative; z-index:1; text-shadow:0 2px 14px rgba(0,0,0,.8)}
   .card-art .rarity{position:absolute; top:8px; left:8px; font-size:12px; font-weight:900; letter-spacing:.06em;
     padding:3px 9px; border-radius:999px; background:rgba(0,0,0,.55); border:1.5px solid currentColor}
   .card-art .year{position:absolute; bottom:8px; right:8px; font-size:11px; font-weight:700; color:#fff;
@@ -284,6 +293,49 @@
     animation:orbSpin .7s cubic-bezier(.45,.05,.55,.95) infinite alternate, orbFloat 1.4s ease-in-out infinite, lrGlow 1.2s ease-in-out infinite alternate}
   @keyframes orbSpin{from{transform:rotateY(0deg) scaleX(1)}to{transform:rotateY(180deg) scaleX(.62)}}
   @keyframes orbFloat{0%,100%{margin-top:0}50%{margin-top:-14px}}
+  /* 遺跡の石の扉 */
+  .fx-gate{width:min(700px,94vw); margin:10px auto 0; position:relative;
+    filter:drop-shadow(0 24px 44px rgba(0,0,0,.65))}
+  .gate-lintel{background:linear-gradient(180deg,#8a7a5c,#5d4f38); color:#ffe9a8;
+    font-weight:900; letter-spacing:.42em; padding:13px 10px 11px; font-size:clamp(14px,3vw,19px);
+    border:3px solid #3d3322; border-bottom:none; border-radius:10px 10px 0 0;
+    text-shadow:0 2px 0 rgba(0,0,0,.55);
+    background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 2px,transparent 2px 46px),
+      linear-gradient(180deg,#8a7a5c,#5d4f38)}
+  .gate-body{position:relative; min-height:250px; overflow:hidden;
+    border:3px solid #3d3322; background:radial-gradient(520px 300px at 50% 55%, #2a1e08, #0a0714 78%);
+    display:flex; align-items:center; justify-content:center}
+  .fx-10 .gate-body{min-height:280px} .fx-100 .gate-body{min-height:330px}
+  .gate-light{position:absolute; inset:0; opacity:0;
+    background:radial-gradient(420px 260px at 50% 55%, rgba(255,233,168,.95), rgba(255,201,60,.35) 45%, transparent 72%);
+    animation:gateLight 1.7s ease-in .35s both}
+  .gate-SSR .gate-light{background:radial-gradient(420px 260px at 50% 55%, rgba(255,200,180,.95), rgba(255,90,90,.4) 45%, transparent 72%)}
+  .gate-UR .gate-light{background:radial-gradient(420px 260px at 50% 55%, rgba(255,210,245,.95), rgba(255,79,216,.42) 45%, transparent 72%)}
+  .gate-LR .gate-light{background:radial-gradient(460px 300px at 50% 55%, rgba(255,255,230,1), rgba(255,228,94,.55) 40%, rgba(255,79,216,.35) 62%, transparent 78%)}
+  @keyframes gateLight{from{opacity:0; transform:scaleX(.14)}to{opacity:1; transform:scaleX(1)}}
+  .gate-door{position:absolute; top:0; bottom:0; width:50.5%; z-index:3;
+    background:
+      repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 3px, transparent 3px 52px),
+      repeating-linear-gradient(90deg, rgba(0,0,0,.22) 0 3px, transparent 3px 64px),
+      radial-gradient(circle at 50% 42%, rgba(255,233,168,.22), transparent 46%),
+      linear-gradient(180deg,#7d6c4e,#4c3f2a 70%,#382d1d);
+    box-shadow:inset 0 0 0 3px rgba(0,0,0,.35), inset 0 0 44px rgba(0,0,0,.5)}
+  .gate-door.left{left:0; border-right:4px solid #241b0f; animation:doorLeft 1.7s cubic-bezier(.6,.05,.3,1) .4s both}
+  .gate-door.right{right:0; border-left:4px solid #241b0f; animation:doorRight 1.7s cubic-bezier(.6,.05,.3,1) .4s both}
+  .fx-10 .gate-door{animation-duration:2.2s} .fx-100 .gate-door{animation-duration:2.8s}
+  @keyframes doorLeft{0%{transform:translateX(0)}12%{transform:translateX(-1.5%)}
+    24%{transform:translateX(.8%)}100%{transform:translateX(-96%)}}
+  @keyframes doorRight{0%{transform:translateX(0)}12%{transform:translateX(1.5%)}
+    24%{transform:translateX(-.8%)}100%{transform:translateX(96%)}}
+  .gate-column{position:absolute; top:0; bottom:0; width:34px; z-index:4;
+    background:repeating-linear-gradient(90deg,#6e5c3e 0 6px,#4c3f2a 6px 12px);
+    border-left:3px solid #2c2214; border-right:3px solid #2c2214}
+  .gate-column.left{left:0} .gate-column.right{right:0}
+  .gate-steps{height:22px; border:3px solid #3d3322; border-top:none;
+    background:repeating-linear-gradient(180deg,#6e5c3e 0 7px,#453723 7px 11px)}
+  .gate-skyline{font-size:25px; letter-spacing:16px; margin-top:12px; opacity:.9;
+    filter:drop-shadow(0 4px 10px rgba(0,0,0,.7))}
+  .fx-gate .fx-orbs{position:relative; z-index:2; margin:18px auto}
   .fx-teaser{margin-top:26px; font-size:clamp(18px,3.8vw,27px); font-weight:900; letter-spacing:.05em;
     color:#dbe6ff; text-shadow:0 0 20px rgba(140,175,255,.8); animation:teaserPulse 1s ease-in-out infinite alternate}
   .fx-teaser.teaser-SR{color:#ffe9a8; text-shadow:0 0 24px rgba(255,201,60,.95)}
@@ -408,10 +460,11 @@
 
     <div class="howto">
       <b>ポイントの集め方</b>：<b>①実績解除</b> <b>②世界遺産クイズ</b> <b>③出現報酬</b> の3つです。<br>
-      初期資金は <b>10,000pt</b>（いきなり100連OK！）。クイズは1セット5問・1問正解 <b>+200pt</b> で最大 <b>+1,000pt</b>（10連分）。
+      初期資金は <b>100,000pt</b>。初回クイズ全問正解で <b>+100,000pt</b> ボーナス！
+      10連は合計<b>20回</b>、100連は合計<b>100回</b>引くと解禁されます。クイズは1セット5問・1問正解 <b>+200pt</b> で最大 <b>+1,000pt</b>。
       引いた遺産はレア度で<b>出現報酬</b>がもらえます（C:+10 〜 SSR:+300 / UR:+1,000 / LR:+3,000pt、被りはLvボーナス付き）。
       図鑑が増えると<b>調査効率</b>が上がって報酬に倍率がかかるので、終盤は報酬だけで何回でも回せるようになります。
-      10連は<b>SR以上1枠確定</b>、100連は<b>SSR以上1枠＋SR以上9枠確定</b>、合計<b>300連でLR確定</b>（天井）です。
+      10連は<b>SR以上1枠確定</b>、100連は<b>SSR以上1枠＋SR以上9枠確定</b>、合計<b>500連でLR確定</b>（天井）です。
     </div>
 
     <div class="results hidden" id="results">
@@ -429,7 +482,8 @@
   <section class="panel hidden" id="panel-quiz">
     <div id="quizStart" class="quiz-head">
       <h2>世界遺産クイズ</h2>
-      <p>1セット <b>5問</b>、1問正解で <b>+200pt</b>、全問正解なら <b>+1,000pt</b>（10連分！）。<br>
+      <p>1セット <b>5問</b>、1問正解で <b>+200pt</b>、全問正解なら <b>+1,000pt</b>。<br>
+      <b>初回の全問正解では +100,000pt ボーナス！</b><br>
       出題は有名どころ（LR・UR・SSR）と、あなたが集めた遺産から。
       間違えても解説が出るので、覚えながら稼げます。</p>
       <button class="big-btn" id="quizStartBtn">クイズをはじめる（5問）</button>
@@ -501,7 +555,7 @@
 
   <footer>
     <span id="footerCount"></span>｜データはこのブラウザに自動保存されます<br>
-    非公式ファンメイドです。遺産の名称・国・種類・登録年は、ユネスコ世界遺産リストに基づく一覧（世界遺産紀行）を参考にしています。<br>
+    非公式ファンメイドです。遺産の名称・国・種類・登録年は、ユネスコ世界遺産リストに基づく一覧（世界遺産紀行）を参考にしています。写真はWikipedia／Wikimedia Commonsから取得しています。<br>
     <button class="foot-btn" id="soundBtn">🔊 演出サウンド ON</button>
     <button class="foot-btn" id="exportBtn">記録の引き継ぎコードをコピー</button>
     <button class="foot-btn" id="importBtn">引き継ぎコードを読み込む</button>

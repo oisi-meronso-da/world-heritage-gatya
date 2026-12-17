@@ -1,5 +1,5 @@
 /* 世界遺産ガチャ Service Worker: アプリ一式をキャッシュして高速・オフライン対応 */
-const CACHE = "world-heritage-gatya-v4";
+const CACHE = "world-heritage-gatya-v5";
 const ASSETS = ["./", "./index.html", "./data.js", "./app.js",
   "./manifest.webmanifest", "./icon.svg"];
 

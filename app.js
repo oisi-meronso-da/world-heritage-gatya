@@ -40,22 +40,24 @@ const japanTotal = SITES.filter(isJapan).length;
 const mixedTotal = typeCounts[2];
 
 /* ================= 経済バランス =================
-   初期10000pt（いきなり100連OK）/ 1回100 / 10連1000 / 100連10000
+   初期100,000pt / 1回100 / 10連1000 / 100連10000
+   初回クイズ全問正解で +100,000pt（1回だけ）
+   解禁: 10連は合計20回、100連は合計100回引くと解禁
    稼ぎ方: ①実績 ②クイズ（5問×200=最大1000pt）③出現報酬（引いた遺産の
    レア度で決まる。被りはLvボーナス付き）④調査効率（図鑑が増えるほど
    出現報酬に倍率がかかり、最大×2.2）
-   シミュレーション調整: 図鑑900件到達までに必要なクイズは中央値4セット、
-   終盤（図鑑800件前後〜）は出現報酬だけで回り続ける。
    確定枠: 10連=SR以上1枠 / 100連=SSR以上1枠＋SR以上9枠
-   天井: 合計300回でLR確定（UR天井250回も併存） */
+   天井: 合計500回でLR確定（UR天井250回も併存） */
 const COST = {1:100, 10:1000, 100:10000};
-const START_POINTS = 10000;
+const UNLOCK_PULLS = {10:20, 100:100};
+const START_POINTS = 100000;
+const FIRST_PERFECT_BONUS = 100000;
 const QUIZ_QUESTIONS = 5, QUIZ_PER_CORRECT = 200;
 const RATES = [["LR",0.001],["UR",0.007],["SSR",0.03],["SR",0.10],["R",0.30],["C",0.562]];
 const APPEAR_REWARD = {LR:3000, UR:1000, SSR:300, SR:100, R:30, C:10};
 const DUP_REWARD = {LR:1200, UR:400, SSR:120, SR:40, R:12, C:4};
 const PITY_UR = 250;  /* UR天井 */
-const PITY_LR = 300;  /* LR天井（合計300連で確定） */
+const PITY_LR = 500;  /* LR天井（合計500連で確定） */
 const efficiency = unique => 1 + (unique / TOTAL) * 1.2; /* 調査効率 ×1.00〜×2.20 */
 
 /* ================= 実績 ================= */
@@ -79,7 +81,7 @@ const ACHIEVEMENTS = [
   {id:"first_sr", icon:"💜", name:"SR初獲得", desc:"SR以上の遺産を引く", reward:50, metric:"srOrAbove", target:1},
   {id:"first_ssr", icon:"⭐", name:"SSR初獲得", desc:"SSR以上の遺産を引く", reward:100, metric:"ssrOrAbove", target:1},
   {id:"first_ur", icon:"✨", name:"UR初獲得", desc:"UR以上の遺産を引く", reward:300, metric:"uniqueUR", target:1},
-  {id:"first_lr", icon:"🌈", name:"LR降臨", desc:"LRの遺産を引く（0.1%／300回天井）", reward:2000, metric:"uniqueLR", target:1},
+  {id:"first_lr", icon:"🌈", name:"LR降臨", desc:"LRの遺産を引く（0.1%／500回天井）", reward:2000, metric:"uniqueLR", target:1},
   {id:"lr3", icon:"👑", name:"LRコレクター", desc:"LRを3種類集める", reward:5000, metric:"uniqueLR", target:3},
   {id:"lr_all", icon:"💎", name:"LRコンプリート", desc:`LRを全${rarityCounts.LR}種類集める`, reward:20000, metric:"uniqueLR", target:rarityCounts.LR},
   {id:"ur3", icon:"🔮", name:"URコレクター", desc:"UR以上を3種類集める", reward:500, metric:"uniqueUR", target:3},
@@ -114,21 +116,33 @@ function freshState(){
   return {points:START_POINTS, owned:{}, favorites:[], history:[],
     totalPulls:0, tenPulls:0, hundredPulls:0, sinceUR:0, sinceLR:0,
     quizSets:0, quizCorrect:0, quizAnswered:0, quizPerfect:0,
-    lifetimeEarned:0, achievements:[], region:"all", v3Bonus:true, sound:true};
+    lifetimeEarned:0, achievements:[], region:"all", v3Bonus:true, v4Bonus:true,
+    firstPerfectBonus:false, sound:true};
 }
 let state = freshState();
-let welcomeBonus = false;
+let welcomeBonus = 0;
 try{
   const saved = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
   if(saved && typeof saved.points === "number"){
     state = Object.assign(freshState(), saved);
     if(!saved.v3Bonus){
-      /* 旧バージョンからの移行: 初期資金10000pt化に合わせて補填 */
-      state.points += START_POINTS;
-      state.lifetimeEarned += START_POINTS;
       state.sinceLR = state.totalPulls || 0;
       state.v3Bonus = true;
-      welcomeBonus = true;
+    }
+    if(!saved.v4Bonus){
+      /* 初期資金100,000pt化に合わせて補填（旧補填10,000ptとの差額） */
+      const grant = 90000;
+      state.points += grant;
+      state.lifetimeEarned += grant;
+      state.v4Bonus = true;
+      welcomeBonus = grant;
+      if((state.quizPerfect||0) > 0 && !state.firstPerfectBonus){
+        /* すでに初回全問正解済みの人にもボーナスを後付け */
+        state.points += FIRST_PERFECT_BONUS;
+        state.lifetimeEarned += FIRST_PERFECT_BONUS;
+        state.firstPerfectBonus = true;
+        welcomeBonus += FIRST_PERFECT_BONUS;
+      }
     }
     if(typeof state.sinceLR !== "number") state.sinceLR = state.totalPulls || 0;
   }
@@ -246,8 +260,19 @@ function renderHeader(){
 
 function renderPullButtons(){
   $("pull1").disabled = pulling || state.points < COST[1];
-  $("pull10").disabled = pulling || state.points < COST[10];
-  $("pull100").disabled = pulling || state.points < COST[100];
+  for(const times of [10,100]){
+    const btn = $("pull"+times);
+    const need = UNLOCK_PULLS[times] - state.totalPulls;
+    if(need > 0){
+      btn.disabled = true;
+      btn.innerHTML = `🔒 ${times}連調査<small>合計${UNLOCK_PULLS[times]}回引くと解禁（あと${fmt(need)}回）</small>`;
+    }else{
+      btn.disabled = pulling || state.points < COST[times];
+      btn.innerHTML = times===10
+        ? `10連調査する<small>消費：1000 pt（SR以上1枠確定！）</small>`
+        : `100連調査する<small>消費：10000 pt（SSR以上1枠＋SR以上9枠確定！）</small>`;
+    }
+  }
   const box = $("shortage");
   if(state.points < COST[1]){
     box.innerHTML = `資金が足りないよ。あと ${fmt(COST[1]-state.points)} pt、<button data-goto="quiz">クイズで稼ごう</button>`;
@@ -269,6 +294,72 @@ function renderRegions(){
   ).join("");
 }
 
+/* ================= 写真（Wikipedia） =================
+   記事タイトルで一括取得し、取れないものは検索で補う。結果はキャッシュ */
+const IMG_CACHE_KEY = "worldHeritageGatyaImgV1";
+let imgCache = {};
+try{ imgCache = JSON.parse(localStorage.getItem(IMG_CACHE_KEY) || "{}"); }catch(e){}
+function saveImgCache(){
+  try{ localStorage.setItem(IMG_CACHE_KEY, JSON.stringify(imgCache)); }catch(e){}
+}
+function imgTitle(site){
+  return site.name.split(/[─：:]/)[0].replace(/（[^）]*）/g,"").trim();
+}
+function applyImages(){
+  document.querySelectorAll("img[data-img]").forEach(img=>{
+    const url = imgCache[img.dataset.img];
+    if(url && img.getAttribute("src") !== url) img.src = url;
+  });
+}
+async function fetchImageBatch(sites){
+  const titles = sites.map(imgTitle);
+  const url = "https://ja.wikipedia.org/w/api.php?action=query&prop=pageimages" +
+    "&format=json&formatversion=2&piprop=thumbnail&pithumbsize=640&redirects=1&origin=*" +
+    "&titles=" + encodeURIComponent(titles.join("|"));
+  const data = await (await fetch(url)).json();
+  const q = data.query || {};
+  const alias = {};
+  for(const n of q.normalized || []) alias[n.from] = n.to;
+  for(const r of q.redirects || []) alias[r.from] = r.to;
+  const byTitle = {};
+  for(const page of q.pages || [])
+    if(page.thumbnail && page.thumbnail.source) byTitle[page.title] = page.thumbnail.source;
+  sites.forEach((site,i)=>{
+    let t = titles[i];
+    for(let k=0;k<4 && alias[t];k++) t = alias[t];
+    if(byTitle[t]) imgCache[site.id] = byTitle[t];
+  });
+}
+async function fetchImageBySearch(site){
+  const url = "https://ja.wikipedia.org/w/api.php?action=query&generator=search" +
+    "&gsrlimit=1&prop=pageimages&format=json&formatversion=2&piprop=thumbnail" +
+    "&pithumbsize=640&origin=*&gsrsearch=" + encodeURIComponent(imgTitle(site));
+  const data = await (await fetch(url)).json();
+  const pages = (data.query && data.query.pages) || [];
+  const hit = pages.find(pg=>pg.thumbnail && pg.thumbnail.source);
+  imgCache[site.id] = hit ? hit.thumbnail.source : "";
+}
+async function hydrateImages(sites, searchFallback){
+  if(typeof fetch !== "function") return;
+  applyImages();
+  const missing = sites.filter(s=>imgCache[s.id] === undefined);
+  if(!missing.length) return;
+  try{
+    for(let i=0;i<missing.length;i+=50)
+      await fetchImageBatch(missing.slice(i,i+50));
+    applyImages(); saveImgCache();
+    if(searchFallback){
+      const rest = missing.filter(s=>!imgCache[s.id]).slice(0,12);
+      await Promise.all(rest.map(s=>fetchImageBySearch(s).catch(()=>{})));
+      for(const s of missing) if(imgCache[s.id] === undefined) imgCache[s.id] = "";
+      applyImages(); saveImgCache();
+    }
+  }catch(e){ /* オフライン等はグラデーション表示のまま */ }
+}
+const imgTag = (site, cls) =>
+  `<img class="${cls}" data-img="${site.id}" alt="" loading="lazy" ` +
+  `${imgCache[site.id] ? `src="${esc(imgCache[site.id])}"` : ""} onerror="this.remove()">`;
+
 function cardHTML(site, opts){
   opts = opts || {};
   const count = state.owned[site.id] || 0;
@@ -278,6 +369,7 @@ function cardHTML(site, opts){
   return `
   <button class="card ${site.rarity}${locked?" locked":""}" data-site="${site.id}" ${locked?"disabled":""}>
     <div class="card-art" style="background:${bg}">
+      ${locked ? "" : imgTag(site,"card-img")}
       <span class="rarity" style="color:var(--${site.rarity.toLowerCase()})">${site.rarity}</span>
       ${opts.isNew ? '<span class="new">NEW!</span>' : ""}
       ${fav && !locked ? '<span class="fav">★</span>' : ""}
@@ -310,13 +402,14 @@ function renderHistory(){
 }
 
 function showDetail(site){
+  hydrateImages([site], true);
   const count = state.owned[site.id] || 0;
   const fav = state.favorites.includes(site.id);
   const bg = `linear-gradient(135deg,hsl(${site.hue} 62% 34%),hsl(${(site.hue+45)%360} 68% 17%))`;
   $("modalRoot").innerHTML = `
     <div class="modal-bg" id="modalBg">
       <div class="modal" role="dialog" aria-label="${esc(site.name)}">
-        <div class="art" style="background:${bg}">${TYPE_ART[site.typeCode]}</div>
+        <div class="art" style="background:${bg}">${imgTag(site,"modal-img")}<span>${TYPE_ART[site.typeCode]}</span></div>
         <p><b style="color:var(--${site.rarity.toLowerCase()})">${site.rarity}</b> ・ ${site.type}遺産 ・ ${site.year}年登録</p>
         <h3>${esc(site.name)}</h3>
         <p>${esc(site.country)}（${REGION_LABEL[site.region]}）</p>
@@ -443,15 +536,27 @@ async function showFx(times, results, rewardTotal, newCount){
   const orb = (rarity, delay, size) =>
     `<div class="fx-orb orb-${rarity}" style="animation-delay:${delay}ms;--os:${size}px"></div>`;
   let orbs = "";
-  if(times === 1) orbs = `<div class="fx-orbs one">${orb(best,0,190)}</div>`;
+  if(times === 1) orbs = `<div class="fx-orbs one">${orb(best,0,150)}</div>`;
   else if(times === 10)
-    orbs = `<div class="fx-orbs ten">${results.map((x,i)=>orb(x.site.rarity,i*90,86)).join("")}</div>`;
+    orbs = `<div class="fx-orbs ten">${results.map((x,i)=>orb(x.site.rarity,i*90,64)).join("")}</div>`;
   else
-    orbs = `<div class="fx-orbs hundred">${results.map((x,i)=>orb(x.site.rarity,(i%10)*60,44)).join("")}</div>`;
+    orbs = `<div class="fx-orbs hundred">${results.map((x,i)=>orb(x.site.rarity,(i%10)*60,34)).join("")}</div>`;
   $("fxCenter").innerHTML = `
     <div class="fx-beam beam-${best}"></div>
-    <div class="fx-kicker">${times===1?"1回調査":times+"連調査"} …</div>
-    ${orbs}
+    <div class="fx-kicker">${times===1?"1回調査":times+"連調査"} …遺跡の扉を開封中</div>
+    <div class="fx-gate gate-${best}">
+      <div class="gate-lintel"><span>◆</span> 世界遺産の扉 <span>◆</span></div>
+      <div class="gate-body">
+        <div class="gate-light"></div>
+        ${orbs}
+        <div class="gate-door left"></div>
+        <div class="gate-door right"></div>
+        <div class="gate-column left"></div>
+        <div class="gate-column right"></div>
+      </div>
+      <div class="gate-steps"></div>
+      <div class="gate-skyline" aria-hidden="true">🏯 🕌 🏛️ 🗼 🗽 ⛩️</div>
+    </div>
     <div class="fx-teaser teaser-${best}">${FX_TEASER[best]}</div>`;
   $("fxParticles").innerHTML = "";
   playNotes(times===100 ? [196,262,330,392,523,659] : times===10 ? [262,330,392,523] : [330,440,554],
@@ -474,6 +579,7 @@ async function showFx(times, results, rewardTotal, newCount){
       ${RARITY_RANK[best]<=2 ? `<div class="fx-banner" style="color:var(--${best.toLowerCase()})">${best}!!</div>` : ""}
       <div class="fx-card ${best}">
         <div class="fx-art" style="background:linear-gradient(135deg,hsl(${site.hue} 62% 34%),hsl(${(site.hue+45)%360} 68% 17%))">
+          ${imgTag(site,"fx-img")}
           <span class="fx-rarity" style="color:var(--${best.toLowerCase()})">${best}</span>${TYPE_ART[site.typeCode]}
           ${x.isNew ? '<span class="fx-new">NEW!</span>' : ""}
         </div>
@@ -487,6 +593,7 @@ async function showFx(times, results, rewardTotal, newCount){
       <div class="fx-banner" style="color:var(--${best.toLowerCase()})">最高レア ${best}!</div>
       <div class="fx-grid10">${results.map((x,i)=>`
         <div class="fx-mini ${x.site.rarity}" style="animation-delay:${i*160}ms">
+          ${imgTag(x.site,"fx-mini-img")}
           <b style="color:var(--${x.site.rarity.toLowerCase()})">${x.site.rarity}</b>
           <span>${TYPE_ART[x.site.typeCode]}</span>
           <small>${esc(x.site.name)}</small>
@@ -505,6 +612,7 @@ async function showFx(times, results, rewardTotal, newCount){
       <div class="fx-reward">新規 ${newCount}件／出現報酬 合計 +${fmt(rewardTotal)} pt</div>`;
   }
   $("fxCenter").innerHTML = center;
+  hydrateImages(results.map(r=>r.site), times<=10);
   const n = times===100 ? 150 : times===10 ? 70 : (RARITY_RANK[best]<=2 ? 60 : 18);
   const colors = FX_COLORS[best];
   $("fxParticles").innerHTML = Array.from({length:n},(_,i)=>{
@@ -532,6 +640,8 @@ async function showFx(times, results, rewardTotal, newCount){
 async function pull(times){
   const cost = COST[times];
   if(pulling || state.points < cost) return;
+  if(UNLOCK_PULLS[times] && state.totalPulls < UNLOCK_PULLS[times]) return;
+  const pullsBefore = state.totalPulls;
   pulling = true;
   const eff = efficiency(metrics().unique);
   state.points -= cost;
@@ -593,9 +703,14 @@ async function pull(times){
   ).join("");
   renderHistory();
   renderHeader();
+  hydrateImages(results.map(r=>r.site), times<=10);
   if(currentTab==="ach") renderAchievements();
 
   await showFx(times, results, rewardTotal, newCount);
+  for(const t of [10,100]){
+    if(pullsBefore < UNLOCK_PULLS[t] && state.totalPulls >= UNLOCK_PULLS[t])
+      toast(`🔓 <b>${t}連調査が解禁されたよ！</b><br>${t===10?"SR以上1枠確定":"SSR以上1枠＋SR以上9枠確定"}だよ`);
+  }
   pulling = false;
   renderHeader();
   $("results").scrollIntoView({behavior:reducedMotion?"auto":"smooth", block:"start"});
@@ -710,7 +825,16 @@ function nextQuestion(){
   state.quizSets++;
   state.quizCorrect += quiz.correct;
   state.quizAnswered += QUIZ_QUESTIONS;
-  if(quiz.correct === QUIZ_QUESTIONS) state.quizPerfect++;
+  let firstPerfect = 0;
+  if(quiz.correct === QUIZ_QUESTIONS){
+    state.quizPerfect++;
+    if(!state.firstPerfectBonus){
+      state.firstPerfectBonus = true;
+      firstPerfect = FIRST_PERFECT_BONUS;
+      state.points += firstPerfect;
+      state.lifetimeEarned += firstPerfect;
+    }
+  }
   invalidate();
   const ach = checkAchievements();
   save();
@@ -722,6 +846,7 @@ function nextQuestion(){
   const need = Math.max(0, COST[10] - state.points);
   $("quizEndText").innerHTML =
     `${QUIZ_QUESTIONS}問中 <b>${quiz.correct}問正解</b>で <b>+${fmt(earned)} pt</b>` +
+    (firstPerfect ? `<br>🎉 <b>初回全問正解ボーナス +${fmt(firstPerfect)} pt！！</b>` : "") +
     (ach.total ? `、実績ボーナス <b>+${fmt(ach.total)} pt</b>` : "") +
     `。<br>現在の資金は <b>${fmt(state.points)} pt</b>` +
     (need ? `。10連まであと ${fmt(need)} pt（全問正解換算であと ${Math.ceil(need/(QUIZ_QUESTIONS*QUIZ_PER_CORRECT))} セット）`
@@ -818,6 +943,7 @@ function dexMore(){
   dexShown += next.length;
   $("dexCards").insertAdjacentHTML("beforeend",
     next.map(s=>cardHTML(s,{locked:!(state.owned[s.id]>0)})).join(""));
+  hydrateImages(next.filter(s=>state.owned[s.id]>0), false);
 }
 function renderDex(force){
   if(!dirty.dex && !force && dexList.length) return;
@@ -907,7 +1033,7 @@ $("resetBtn").onclick = ()=>{
   invalidate(); save();
   $("results").classList.add("hidden");
   renderHeader(); renderRegions(); renderHistory();
-  toast("セーブデータを初期化しました。初期資金 <b>10,000 pt</b> から再スタート！");
+  toast("セーブデータを初期化しました。初期資金 <b>100,000 pt</b> から再スタート！");
 };
 
 /* ================= 初期化 ================= */
@@ -925,7 +1051,7 @@ renderRegions();
 renderHistory();
 if(welcomeBonus){
   save();
-  toast("🎁 アップデート記念に <b>+10,000 pt</b> プレゼント！<br>LR・出現報酬・新演出が追加されたよ。100連からどうぞ！");
+  toast(`🎁 アップデート記念に <b>+${fmt(welcomeBonus)} pt</b> プレゼント！<br>初期資金100,000pt化・遺跡の扉演出・写真入りカードになったよ！`);
 }
 
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
