@@ -296,12 +296,13 @@ function renderRegions(){
 
 /* ================= 写真（Wikipedia） =================
    記事タイトルで一括取得し、取れないものは検索で補う。結果はキャッシュ */
-const IMG_CACHE_KEY = "worldHeritageGatyaImgV1";
+const IMG_CACHE_KEY = "worldHeritageGatyaImgV2";
 let imgCache = {};
 try{ imgCache = JSON.parse(localStorage.getItem(IMG_CACHE_KEY) || "{}"); }catch(e){}
 function saveImgCache(){
   try{ localStorage.setItem(IMG_CACHE_KEY, JSON.stringify(imgCache)); }catch(e){}
 }
+const isMapImage = url => /map|location|satellite|orthographic|karte|carte/i.test(url);
 function imgTitle(site){
   return site.name.split(/[─：:]/)[0].replace(/（[^）]*）/g,"").trim();
 }
@@ -336,7 +337,8 @@ async function fetchImageBatch(sites){
     for(const n of q.normalized || []) alias[n.from] = n.to;
     for(const r of q.redirects || []) alias[r.from] = r.to;
     for(const page of q.pages || [])
-      if(page.thumbnail && page.thumbnail.source) byTitle[page.title] = page.thumbnail.source;
+      if(page.thumbnail && page.thumbnail.source && !isMapImage(page.thumbnail.source))
+        byTitle[page.title] = page.thumbnail.source;
   }
   sites.forEach((site,i)=>{
     for(const cand of candBySite[i]){
@@ -352,7 +354,8 @@ async function fetchImageBySearch(site){
     "&pithumbsize=640&origin=*&gsrsearch=" + encodeURIComponent(imgTitle(site));
   const data = await (await fetch(url)).json();
   const pages = (data.query && data.query.pages) || [];
-  const hit = pages.find(pg=>pg.thumbnail && pg.thumbnail.source);
+  const hit = pages.find(pg=>pg.thumbnail && pg.thumbnail.source &&
+    !isMapImage(pg.thumbnail.source));
   imgCache[site.id] = hit ? hit.thumbnail.source : "";
 }
 async function hydrateImages(sites, searchFallback){
