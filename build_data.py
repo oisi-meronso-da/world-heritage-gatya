@@ -196,7 +196,18 @@ def balance(region, rar, minimum, demote_from):
 balance("oceania", "SSR", 5, ("europe", "asia", "africa"))
 balance("oceania", "SR", 10, ("europe", "asia"))
 balance("samerica", "SSR", 7, ("europe", "asia", "africa"))
+# LR: URの中でも特に象徴的な14件を最上位レアに
+PROMOTE_LR = ["富士山", "万里の長城", "メンフィスのピラミッド地帯", "マチュ・ピチュ",
+              "タージ・マハル", "アンコールの遺跡群", "隊商都市ペトラ",
+              "ローマの歴史地区と教皇領", "モン・サン・ミシェルとその湾",
+              "ガラパゴス諸島", "ヴェネツィアとその潟", "アテネのアクロポリス",
+              "グランド・キャニオン国立公園", "グレート・バリア・リーフ"]
+for target in PROMOTE_LR:
+    hits = [i for i, (name, *_r) in enumerate(rows) if target in name]
+    assert len(hits) == 1 and rarity[hits[0]] == "UR", (target, hits)
+    rarity[hits[0]] = "LR"
 print("final rarity:", dict(collections.Counter(rarity)))
+print("LR list:", [rows[i][0] for i in range(len(rows)) if rarity[i] == "LR"])
 
 regions = [region_of(name, country) for name, country, _t, _y in rows]
 print("regions:", dict(collections.Counter(regions)))

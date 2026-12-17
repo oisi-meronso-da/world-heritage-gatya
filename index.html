@@ -13,7 +13,7 @@
     --bg:#070b1a; --bg2:#0b1128; --panel:#101736; --panel2:#151e45;
     --line:#2a3565; --gold:#d9a441; --gold2:#f3c96b;
     --text:#eef1ff; --muted:#a7b0d8;
-    --ur:#ff4fd8; --ssr:#ffc93c; --sr:#9b6bff; --r:#3fa9f5; --c:#8fa3bf;
+    --lr:#ffe45e; --ur:#ff4fd8; --ssr:#ffc93c; --sr:#9b6bff; --r:#3fa9f5; --c:#8fa3bf;
   }
   *{box-sizing:border-box}
   body{
@@ -68,11 +68,12 @@
   .gacha-sub{text-align:center; color:var(--muted); margin:0 0 16px; font-size:14px}
   .rates{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-bottom:8px}
   .rate{border-radius:999px; padding:5px 13px; font-size:13px; font-weight:700; border:1.5px solid; background:rgba(0,0,0,.3)}
+  .rate.LR{color:#3a2c00; border-color:var(--lr); background:linear-gradient(90deg,#ffe45e,#ffb62e,#ff4fd8,#3fe0a8); font-weight:900}
   .rate.UR{color:var(--ur); border-color:var(--ur)} .rate.SSR{color:var(--ssr); border-color:var(--ssr)}
   .rate.SR{color:#c4a6ff; border-color:var(--sr)} .rate.R{color:var(--r); border-color:var(--r)}
   .rate.C{color:var(--c); border-color:var(--c)}
   .pity{text-align:center; color:var(--muted); font-size:13px; margin:10px 0 0}
-  .pity b{color:var(--ur)}
+  .pity b{color:var(--gold2)}
 
   .globe-stage{display:flex; justify-content:center; padding:24px 0 6px}
   .globe{width:150px; height:150px; border-radius:50%; position:relative;
@@ -86,8 +87,15 @@
   .globe::before,.globe::after{content:""; position:absolute; border-radius:50%; pointer-events:none}
   .globe::before{inset:52px -26px; border:2px dashed rgba(243,201,107,.9); transform:rotate(-18deg)}
   .globe::after{inset:-22px 52px; border:1px solid rgba(150,180,255,.35); transform:rotate(24deg)}
-  .globe.spinning{animation:spin .65s ease-in-out}
-  @keyframes spin{0%{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(1.12)}100%{transform:rotate(360deg) scale(1)}}
+  .globe.spin1{animation:spin1 .65s ease-in-out}
+  .globe.spin10{animation:spin10 1.05s cubic-bezier(.2,.7,.3,1)}
+  .globe.spin100{animation:spin100 1.5s cubic-bezier(.15,.8,.25,1)}
+  @keyframes spin1{0%{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(1.14)}100%{transform:rotate(360deg) scale(1)}}
+  @keyframes spin10{0%{transform:rotate(0) scale(1)}40%{transform:rotate(540deg) scale(1.22)}75%{transform:rotate(900deg) scale(1.1)}100%{transform:rotate(1080deg) scale(1)}}
+  @keyframes spin100{0%{transform:rotate(0) scale(1); filter:brightness(1)}
+    35%{transform:rotate(900deg) scale(1.38); filter:brightness(1.7) drop-shadow(0 0 34px #c44dff)}
+    70%{transform:rotate(1620deg) scale(1.18); filter:brightness(1.4) drop-shadow(0 0 26px #ffe45e)}
+    100%{transform:rotate(1800deg) scale(1); filter:brightness(1)}}
 
   .pull-row{display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-top:20px}
   .pull{border:none; border-radius:16px; color:#fff; font-weight:800; font-size:19px;
@@ -113,6 +121,8 @@
     content-visibility:auto; contain-intrinsic-size:auto 250px}
   .results .card{animation:pop .45s both}
   @keyframes pop{from{opacity:0; transform:translateY(14px) scale(.96)}to{opacity:1; transform:none}}
+  .card.LR{border-color:var(--lr); box-shadow:0 0 30px rgba(255,228,94,.75), 0 0 60px rgba(255,79,216,.4); animation:lrGlow 1.6s ease-in-out infinite alternate}
+  @keyframes lrGlow{from{filter:hue-rotate(0deg) brightness(1)}to{filter:hue-rotate(28deg) brightness(1.14)}}
   .card.UR{border-color:var(--ur); box-shadow:0 0 22px rgba(255,79,216,.45)}
   .card.SSR{border-color:var(--ssr); box-shadow:0 0 18px rgba(255,201,60,.35)}
   .card.SR{border-color:var(--sr)} .card.R{border-color:var(--r)} .card.C{border-color:#46557e}
@@ -133,6 +143,7 @@
     display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
   .card-foot{margin-top:9px; font-size:12px; color:var(--muted); display:flex; justify-content:space-between; gap:6px}
   .card-foot .lv{color:#3fe0a8; font-weight:800}
+  .card-foot .reward{color:var(--gold2); font-weight:800}
 
   .history{margin-top:26px}
   .history h3{font-size:15px; color:var(--muted); margin:0 0 10px}
@@ -217,6 +228,79 @@
   .toast b{color:var(--gold2)}
   @keyframes slidein{from{opacity:0; transform:translateX(40px)}to{opacity:1; transform:none}}
 
+  /* ===== ガチャ演出 ===== */
+  .fx{position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center;
+    overflow:hidden; cursor:pointer; text-align:center; padding:18px;
+    background:radial-gradient(800px 520px at 50% 45%, rgba(60,40,140,.88), rgba(3,5,16,.96) 72%)}
+  .fx.best-LR{background:radial-gradient(900px 600px at 50% 45%, rgba(150,90,0,.9), rgba(10,5,30,.97) 75%)}
+  .fx.best-UR{background:radial-gradient(900px 600px at 50% 45%, rgba(120,20,110,.9), rgba(8,4,26,.97) 75%)}
+  .fx-rays{position:absolute; width:150vmax; height:150vmax; left:50%; top:50%; pointer-events:none;
+    transform:translate(-50%,-50%); opacity:.34;
+    background:repeating-conic-gradient(from 0deg, rgba(255,228,94,.55) 0 6deg, transparent 6deg 18deg);
+    -webkit-mask-image:radial-gradient(circle, #000 0 34%, transparent 68%);
+            mask-image:radial-gradient(circle, #000 0 34%, transparent 68%);
+    animation:rays 7s linear infinite}
+  .fx-100 .fx-rays{animation-duration:2.6s; opacity:.5}
+  .fx-1 .fx-rays{animation-duration:11s; opacity:.22}
+  @keyframes rays{to{transform:translate(-50%,-50%) rotate(360deg)}}
+  .fx-particles{position:absolute; left:50%; top:46%; pointer-events:none}
+  .fx-particles i{position:absolute; width:var(--s); height:var(--s); border-radius:50%;
+    box-shadow:0 0 12px currentColor; opacity:0;
+    animation:burst 1.5s cubic-bezier(.1,.8,.3,1) var(--d) both}
+  @keyframes burst{0%{opacity:1; transform:translate(0,0) scale(1)}
+    100%{opacity:0; transform:translate(var(--x),var(--y)) scale(.35)}}
+  .fx-center{position:relative; z-index:2; max-width:min(920px,94vw)}
+  .fx-kicker{letter-spacing:.34em; color:var(--muted); font-weight:800; font-size:14px; margin-bottom:10px}
+  .fx-banner{font-size:clamp(38px,8vw,72px); font-weight:900; line-height:1.1; letter-spacing:.04em;
+    text-shadow:0 0 26px currentColor, 0 4px 0 rgba(0,0,0,.45); animation:bannerIn .5s cubic-bezier(.2,1.6,.4,1) both}
+  @keyframes bannerIn{from{opacity:0; transform:scale(.4) rotate(-4deg)}to{opacity:1; transform:scale(1) rotate(0)}}
+  .fx-card{width:min(330px,86vw); margin:16px auto 0; border-radius:20px; overflow:hidden;
+    border:3px solid var(--c); background:#0d1433; animation:flipIn .8s cubic-bezier(.2,1.3,.35,1) both}
+  .fx-card.LR{border-color:var(--lr); box-shadow:0 0 44px rgba(255,228,94,.9)}
+  .fx-card.UR{border-color:var(--ur); box-shadow:0 0 38px rgba(255,79,216,.8)}
+  .fx-card.SSR{border-color:var(--ssr); box-shadow:0 0 32px rgba(255,201,60,.7)}
+  .fx-card.SR{border-color:var(--sr); box-shadow:0 0 24px rgba(155,107,255,.6)}
+  @keyframes flipIn{0%{opacity:0; transform:perspective(700px) rotateY(92deg) scale(.8)}
+    60%{opacity:1; transform:perspective(700px) rotateY(-14deg) scale(1.05)}
+    100%{opacity:1; transform:none}}
+  .fx-art{height:150px; display:flex; align-items:center; justify-content:center; font-size:78px; position:relative}
+  .fx-rarity{position:absolute; top:10px; left:10px; font-size:15px; font-weight:900;
+    padding:4px 12px; border-radius:999px; background:rgba(0,0,0,.55); border:2px solid currentColor}
+  .fx-new{position:absolute; top:10px; right:10px; font-size:13px; font-weight:900; color:#fff;
+    background:#e91e63; padding:4px 10px; border-radius:999px}
+  .fx-name{font-weight:900; font-size:21px; line-height:1.45; padding:14px 16px 2px}
+  .fx-meta{color:var(--muted); font-size:13.5px; padding:2px 16px}
+  .fx-reward{color:var(--gold2); font-weight:900; font-size:19px; margin-top:14px;
+    text-shadow:0 0 16px rgba(243,201,107,.65); animation:bannerIn .55s .25s both}
+  .fx-card .fx-reward{margin:8px 0 16px}
+  .fx-grid10{display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-top:18px}
+  .fx-mini{border:2px solid var(--line); border-radius:14px; background:rgba(13,20,51,.92);
+    padding:10px 6px 8px; min-height:104px; position:relative;
+    animation:flipIn .55s cubic-bezier(.2,1.3,.35,1) both}
+  .fx-mini.LR{border-color:var(--lr); box-shadow:0 0 24px rgba(255,228,94,.85)}
+  .fx-mini.UR{border-color:var(--ur); box-shadow:0 0 20px rgba(255,79,216,.7)}
+  .fx-mini.SSR{border-color:var(--ssr); box-shadow:0 0 16px rgba(255,201,60,.55)}
+  .fx-mini.SR{border-color:var(--sr)}
+  .fx-mini b{display:block; font-size:13px}
+  .fx-mini span{display:block; font-size:30px; margin:3px 0}
+  .fx-mini small{display:block; font-size:10.5px; line-height:1.4; color:var(--muted);
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+  .fx-mini em{position:absolute; top:5px; right:5px; font-style:normal; font-size:9.5px; font-weight:900;
+    color:#fff; background:#e91e63; border-radius:999px; padding:2px 6px}
+  .fx-count{font-size:clamp(64px,14vw,118px); font-weight:900; line-height:1; color:#fff;
+    text-shadow:0 0 34px rgba(196,77,255,.9), 0 0 70px rgba(255,228,94,.55)}
+  .fx-count small{font-size:.32em; color:var(--muted)}
+  .fx-bestname{font-size:clamp(19px,4vw,29px); font-weight:900; margin-top:8px}
+  .fx-counts{display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin-top:16px;
+    font-size:clamp(17px,3.6vw,25px); font-weight:900}
+  .fx-skip{position:absolute; right:18px; bottom:18px; z-index:3; border:1.5px solid var(--line);
+    background:rgba(13,20,51,.85); color:var(--muted); border-radius:999px; padding:9px 18px; font-weight:700}
+  body.shake{animation:shake .55s ease-in-out}
+  @keyframes shake{0%,100%{transform:none}18%{transform:translate(-7px,3px) rotate(-.4deg)}
+    38%{transform:translate(7px,-4px) rotate(.4deg)}58%{transform:translate(-5px,-2px)}
+    78%{transform:translate(5px,3px)}}
+  @media (max-width:640px){ .fx-grid10{grid-template-columns:repeat(2,1fr)} .fx-mini{min-height:88px} }
+
   .modal-bg{position:fixed; inset:0; background:rgba(3,5,16,.78); z-index:70;
     display:flex; align-items:center; justify-content:center; padding:18px}
   .modal{max-width:460px; width:100%; max-height:90vh; overflow-y:auto;
@@ -253,7 +337,7 @@
     </div>
     <div class="stat">図鑑：<b id="dexCount">0</b> / <span id="dexTotal">0</span></div>
     <div class="stat">調査資金：<b id="points">0</b> pt</div>
-    <button class="quiz-link" data-goto="quiz">クイズで稼ぐ +200pt</button>
+    <button class="quiz-link" data-goto="quiz">クイズで稼ぐ +1,000pt</button>
   </div>
 </header>
 
@@ -277,15 +361,16 @@
     <div class="pull-row">
       <button class="pull one" id="pull1">1回調査する<small>消費：100 pt</small></button>
       <button class="pull ten" id="pull10">10連調査する<small>消費：1000 pt（SR以上1枠確定！）</small></button>
-      <button class="pull hundred" id="pull100">100連調査する<small>消費：10000 pt（SR以上10枠確定！）</small></button>
+      <button class="pull hundred" id="pull100">100連調査する<small>消費：10000 pt（SSR以上1枠＋SR以上9枠確定！）</small></button>
     </div>
     <p class="shortage" id="shortage"></p>
 
     <div class="howto">
-      <b>ポイントの集め方</b>：補給ボタンはありません。資金は <b>①実績解除</b> と <b>②世界遺産クイズ</b> で集めます。<br>
-      初期資金は <b>300pt</b>（3回分）。クイズは1セット5問・1問正解 <b>+40pt</b> で最大 <b>+200pt</b>。
-      序盤は実績込みでも10連（1000pt）まで<b>基本クイズ3セット以上</b>、実績が一通り終わった後は<b>10連1回分＝クイズ5セット分</b>の調整です。
-      被りの還元は少なめ（C:+5 〜 UR:+100pt）なので、クイズなしでは回り続けられません。
+      <b>ポイントの集め方</b>：<b>①実績解除</b> <b>②世界遺産クイズ</b> <b>③出現報酬</b> の3つです。<br>
+      初期資金は <b>10,000pt</b>（いきなり100連OK！）。クイズは1セット5問・1問正解 <b>+200pt</b> で最大 <b>+1,000pt</b>（10連分）。
+      引いた遺産はレア度で<b>出現報酬</b>がもらえます（C:+10 〜 SSR:+300 / UR:+1,000 / LR:+3,000pt、被りはLvボーナス付き）。
+      図鑑が増えると<b>調査効率</b>が上がって報酬に倍率がかかるので、終盤は報酬だけで何回でも回せるようになります。
+      10連は<b>SR以上1枠確定</b>、100連は<b>SSR以上1枠＋SR以上9枠確定</b>、合計<b>300連でLR確定</b>（天井）です。
     </div>
 
     <div class="results hidden" id="results">
@@ -303,8 +388,8 @@
   <section class="panel hidden" id="panel-quiz">
     <div id="quizStart" class="quiz-head">
       <h2>世界遺産クイズ</h2>
-      <p>1セット <b>5問</b>、1問正解で <b>+40pt</b>、全問正解なら <b>+200pt</b>。<br>
-      10連ガチャ（1000pt）は<b>クイズ5セット分</b>です。出題は有名どころ（UR・SSR）と、あなたが集めた遺産から。
+      <p>1セット <b>5問</b>、1問正解で <b>+200pt</b>、全問正解なら <b>+1,000pt</b>（10連分！）。<br>
+      出題は有名どころ（LR・UR・SSR）と、あなたが集めた遺産から。
       間違えても解説が出るので、覚えながら稼げます。</p>
       <button class="big-btn" id="quizStartBtn">クイズをはじめる（5問）</button>
       <p style="margin-top:18px" id="quizStats"></p>
@@ -338,7 +423,7 @@
       <p id="achSummary"></p>
     </div>
     <p style="color:var(--muted); line-height:1.9; margin:8px 0 0">
-      条件を満たすと自動で解除されて、その場でポイントが入ります。序盤の実績だけでは10連に届かない調整なので、クイズと組み合わせて集めよう。
+      条件を満たすと自動で解除されて、その場でポイントが入ります。実績・クイズ・出現報酬を組み合わせて集めよう。LR実績は報酬が大きいよ。
     </p>
     <div class="ach-grid" id="achGrid"></div>
   </section>
@@ -352,7 +437,7 @@
       <input id="dexSearch" type="search" placeholder="名前・国・キーワード・登録年で検索">
       <select id="dexRegion"></select>
       <select id="dexRarity">
-        <option value="">全レア度</option><option>UR</option><option>SSR</option>
+        <option value="">全レア度</option><option>LR</option><option>UR</option><option>SSR</option>
         <option>SR</option><option>R</option><option>C</option>
       </select>
       <select id="dexOwned">
@@ -376,12 +461,19 @@
   <footer>
     <span id="footerCount"></span>｜データはこのブラウザに自動保存されます<br>
     非公式ファンメイドです。遺産の名称・国・種類・登録年は、ユネスコ世界遺産リストに基づく一覧（世界遺産紀行）を参考にしています。<br>
+    <button class="foot-btn" id="soundBtn">🔊 演出サウンド ON</button>
     <button class="foot-btn" id="exportBtn">記録の引き継ぎコードをコピー</button>
     <button class="foot-btn" id="importBtn">引き継ぎコードを読み込む</button>
     <button class="foot-btn danger" id="resetBtn">セーブデータ初期化</button>
   </footer>
 </div>
 
+<div id="fx" class="fx hidden" role="dialog" aria-label="ガチャ演出">
+  <div class="fx-rays" aria-hidden="true"></div>
+  <div class="fx-particles" id="fxParticles" aria-hidden="true"></div>
+  <div class="fx-center" id="fxCenter"></div>
+  <button class="fx-skip" id="fxSkip">スキップ ▶</button>
+</div>
 <div id="toasts" aria-live="polite"></div>
 <div id="modalRoot"></div>
 
