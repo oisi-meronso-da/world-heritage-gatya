@@ -305,6 +305,17 @@ function saveImgCache(){
 function imgTitle(site){
   return site.name.split(/[─：:]/)[0].replace(/（[^）]*）/g,"").trim();
 }
+function imgCandidates(site){
+  const base = imgTitle(site);
+  const out = [site.name, base];
+  const push = t => { t = (t||"").trim(); if(t.length>=2 && !out.includes(t)) out.push(t); };
+  push(base.split("と")[0]);
+  push(base.split("の")[0]);
+  push(base.replace(/^(古代都市|城塞都市|歴史都市|旧市街|聖地|王立|国立)/,""));
+  push(base.replace(/(の歴史地区|歴史地区|の旧市街|旧市街|遺跡群|の遺跡|遺跡|国立公園|自然保護区|保護地域|文化景観|の文化的景観)$/,""));
+  push(base.split(/[、・]/)[0]);
+  return out;
+}
 function applyImages(){
   document.querySelectorAll("img[data-img]").forEach(img=>{
     const url = imgCache[img.dataset.img];
@@ -312,22 +323,27 @@ function applyImages(){
   });
 }
 async function fetchImageBatch(sites){
-  const titles = sites.map(imgTitle);
-  const url = "https://ja.wikipedia.org/w/api.php?action=query&prop=pageimages" +
-    "&format=json&formatversion=2&piprop=thumbnail&pithumbsize=640&redirects=1&origin=*" +
-    "&titles=" + encodeURIComponent(titles.join("|"));
-  const data = await (await fetch(url)).json();
-  const q = data.query || {};
-  const alias = {};
-  for(const n of q.normalized || []) alias[n.from] = n.to;
-  for(const r of q.redirects || []) alias[r.from] = r.to;
-  const byTitle = {};
-  for(const page of q.pages || [])
-    if(page.thumbnail && page.thumbnail.source) byTitle[page.title] = page.thumbnail.source;
+  const candBySite = sites.map(imgCandidates);
+  const titles = [...new Set(candBySite.flat())];
+  const alias = {}, byTitle = {};
+  for(let i=0;i<titles.length;i+=50){
+    const chunk = titles.slice(i,i+50);
+    const url = "https://ja.wikipedia.org/w/api.php?action=query&prop=pageimages" +
+      "&format=json&formatversion=2&piprop=thumbnail&pithumbsize=640&redirects=1&origin=*" +
+      "&titles=" + encodeURIComponent(chunk.join("|"));
+    const data = await (await fetch(url)).json();
+    const q = data.query || {};
+    for(const n of q.normalized || []) alias[n.from] = n.to;
+    for(const r of q.redirects || []) alias[r.from] = r.to;
+    for(const page of q.pages || [])
+      if(page.thumbnail && page.thumbnail.source) byTitle[page.title] = page.thumbnail.source;
+  }
   sites.forEach((site,i)=>{
-    let t = titles[i];
-    for(let k=0;k<4 && alias[t];k++) t = alias[t];
-    if(byTitle[t]) imgCache[site.id] = byTitle[t];
+    for(const cand of candBySite[i]){
+      let t = cand;
+      for(let k=0;k<4 && alias[t];k++) t = alias[t];
+      if(byTitle[t]){ imgCache[site.id] = byTitle[t]; break; }
+    }
   });
 }
 async function fetchImageBySearch(site){
@@ -345,15 +361,14 @@ async function hydrateImages(sites, searchFallback){
   const missing = sites.filter(s=>imgCache[s.id] === undefined);
   if(!missing.length) return;
   try{
-    for(let i=0;i<missing.length;i+=50)
-      await fetchImageBatch(missing.slice(i,i+50));
+    await fetchImageBatch(missing);
     applyImages(); saveImgCache();
-    if(searchFallback){
-      const rest = missing.filter(s=>!imgCache[s.id]).slice(0,12);
-      await Promise.all(rest.map(s=>fetchImageBySearch(s).catch(()=>{})));
-      for(const s of missing) if(imgCache[s.id] === undefined) imgCache[s.id] = "";
-      applyImages(); saveImgCache();
+    const rest = missing.filter(s=>!imgCache[s.id]).slice(0, searchFallback ? 12 : 30);
+    for(let i=0;i<rest.length;i+=6){
+      await Promise.all(rest.slice(i,i+6).map(s=>fetchImageBySearch(s).catch(()=>{})));
+      applyImages();
     }
+    saveImgCache();
   }catch(e){ /* オフライン等はグラデーション表示のまま */ }
 }
 const imgTag = (site, cls) =>
