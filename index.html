@@ -250,6 +250,47 @@
   @keyframes burst{0%{opacity:1; transform:translate(0,0) scale(1)}
     100%{opacity:0; transform:translate(var(--x),var(--y)) scale(.35)}}
   .fx-center{position:relative; z-index:2; max-width:min(920px,94vw)}
+  /* 回転フェーズ: 光る球＋光の柱 */
+  .fx-beam{position:absolute; left:50%; top:50%; width:230px; height:130vh; pointer-events:none;
+    transform:translate(-50%,-50%); filter:blur(6px); opacity:.85;
+    background:linear-gradient(180deg,transparent,rgba(160,190,255,.34) 30%,rgba(160,190,255,.5) 50%,rgba(160,190,255,.34) 70%,transparent);
+    animation:beamPulse 1.1s ease-in-out infinite alternate}
+  .fx-beam.beam-SR{background:linear-gradient(180deg,transparent,rgba(255,201,60,.4) 30%,rgba(255,201,60,.62) 50%,rgba(255,201,60,.4) 70%,transparent)}
+  .fx-beam.beam-SSR{background:linear-gradient(180deg,transparent,rgba(255,90,90,.42) 30%,rgba(255,140,60,.66) 50%,rgba(255,90,90,.42) 70%,transparent)}
+  .fx-beam.beam-UR{background:linear-gradient(180deg,transparent,rgba(255,79,216,.42) 30%,rgba(196,77,255,.66) 50%,rgba(255,79,216,.42) 70%,transparent)}
+  .fx-beam.beam-LR{background:linear-gradient(180deg,transparent,rgba(255,228,94,.5) 25%,rgba(255,79,216,.55) 45%,rgba(63,224,168,.55) 60%,rgba(255,228,94,.5) 78%,transparent)}
+  @keyframes beamPulse{from{opacity:.55; transform:translate(-50%,-50%) scaleX(.82)}
+    to{opacity:.95; transform:translate(-50%,-50%) scaleX(1.14)}}
+  .fx-orbs{display:flex; flex-wrap:wrap; gap:16px; justify-content:center; align-items:center;
+    margin:26px auto 8px; perspective:900px}
+  .fx-orbs.ten{max-width:640px}
+  .fx-orbs.hundred{display:grid; grid-template-columns:repeat(10,1fr); gap:9px; max-width:620px}
+  .fx-orb{width:var(--os); height:var(--os); border-radius:50%; position:relative; flex:none;
+    background:radial-gradient(circle at 32% 28%, #ffffff 0 10%, #bcd2ff 26%, #5f83c9 58%, #22355f 100%);
+    box-shadow:0 0 26px rgba(140,175,255,.75), inset -10px -12px 22px rgba(0,0,0,.42);
+    animation:orbSpin .92s cubic-bezier(.45,.05,.55,.95) infinite alternate, orbFloat 1.7s ease-in-out infinite}
+  .fx-orb::after{content:""; position:absolute; inset:38% -13%; border:2px dashed rgba(255,255,255,.75);
+    border-radius:50%; transform:rotate(-18deg)}
+  .fx-orb.orb-R{background:radial-gradient(circle at 32% 28%,#fff 0 10%,#a8d8ff 26%,#3fa9f5 58%,#144a7a 100%);
+    box-shadow:0 0 30px rgba(63,169,245,.85), inset -10px -12px 22px rgba(0,0,0,.42)}
+  .fx-orb.orb-SR{background:radial-gradient(circle at 32% 28%,#fffbe8 0 12%,#ffe9a8 30%,#ffc93c 60%,#9a6a00 100%);
+    box-shadow:0 0 38px rgba(255,201,60,.95), inset -10px -12px 22px rgba(90,55,0,.45)}
+  .fx-orb.orb-SSR{background:radial-gradient(circle at 32% 28%,#fff0f0 0 12%,#ffb3a8 30%,#ff5a5a 60%,#7a1020 100%);
+    box-shadow:0 0 44px rgba(255,90,90,.95), inset -10px -12px 22px rgba(80,0,10,.45)}
+  .fx-orb.orb-UR{background:radial-gradient(circle at 32% 28%,#fff 0 10%,#ffc4f1 28%,#ff4fd8 58%,#6d0a5e 100%);
+    box-shadow:0 0 50px rgba(255,79,216,1), inset -10px -12px 22px rgba(70,0,60,.45)}
+  .fx-orb.orb-LR{background:conic-gradient(from 0deg,#ffe45e,#ff4fd8,#3fe0a8,#35a7ff,#ffe45e);
+    box-shadow:0 0 60px rgba(255,228,94,1), 0 0 110px rgba(255,79,216,.75), inset -10px -12px 22px rgba(0,0,0,.35);
+    animation:orbSpin .7s cubic-bezier(.45,.05,.55,.95) infinite alternate, orbFloat 1.4s ease-in-out infinite, lrGlow 1.2s ease-in-out infinite alternate}
+  @keyframes orbSpin{from{transform:rotateY(0deg) scaleX(1)}to{transform:rotateY(180deg) scaleX(.62)}}
+  @keyframes orbFloat{0%,100%{margin-top:0}50%{margin-top:-14px}}
+  .fx-teaser{margin-top:26px; font-size:clamp(18px,3.8vw,27px); font-weight:900; letter-spacing:.05em;
+    color:#dbe6ff; text-shadow:0 0 20px rgba(140,175,255,.8); animation:teaserPulse 1s ease-in-out infinite alternate}
+  .fx-teaser.teaser-SR{color:#ffe9a8; text-shadow:0 0 24px rgba(255,201,60,.95)}
+  .fx-teaser.teaser-SSR{color:#ffb3a8; text-shadow:0 0 26px rgba(255,90,90,1)}
+  .fx-teaser.teaser-UR{color:#ffc4f1; text-shadow:0 0 28px rgba(255,79,216,1)}
+  .fx-teaser.teaser-LR{color:#ffe45e; text-shadow:0 0 32px rgba(255,228,94,1),0 0 60px rgba(255,79,216,.8)}
+  @keyframes teaserPulse{from{opacity:.72; transform:scale(.985)}to{opacity:1; transform:scale(1.02)}}
   .fx-kicker{letter-spacing:.34em; color:var(--muted); font-weight:800; font-size:14px; margin-bottom:10px}
   .fx-banner{font-size:clamp(38px,8vw,72px); font-weight:900; line-height:1.1; letter-spacing:.04em;
     text-shadow:0 0 26px currentColor, 0 4px 0 rgba(0,0,0,.45); animation:bannerIn .5s cubic-bezier(.2,1.6,.4,1) both}

@@ -404,16 +404,63 @@ function fxSound(times, best){
 const FX_COLORS = {LR:["#ffe45e","#ff4fd8","#3fe0a8","#35a7ff","#ffffff"],
   UR:["#ff4fd8","#c44dff","#ffffff"], SSR:["#ffc93c","#ffe9a8","#ffffff"],
   SR:["#9b6bff","#c4a6ff"], R:["#3fa9f5","#a8d8ff"], C:["#8fa3bf","#d7e2f5"]};
-let fxResolve = null, fxTimer = null, fxInterval = null;
+let fxResolve = null, fxTimer = null, fxInterval = null, fxPhase = 0;
+function fxWait(ms){
+  return new Promise(resolve=>{
+    fxResolve = resolve;
+    fxTimer = setTimeout(()=>{ if(fxResolve===resolve){ fxResolve=null; resolve(); } }, ms);
+  });
+}
 function closeFx(){
   clearTimeout(fxTimer); clearInterval(fxInterval);
   $("fx").classList.add("hidden");
   document.body.classList.remove("shake");
+  fxPhase = 0;
   if(fxResolve){ const r = fxResolve; fxResolve = null; r(); }
 }
-function showFx(times, results, rewardTotal, newCount){
-  if(reducedMotion) return Promise.resolve();
+function fxClicked(){
+  /* 回転中は結果へスキップ、結果表示中は閉じる */
+  if(fxPhase === 1 && fxResolve){
+    clearTimeout(fxTimer);
+    const r = fxResolve; fxResolve = null; r();
+  }else closeFx();
+}
+const FX_TEASER = {
+  LR:"🌈 伝説の光！！LR降臨の予感…！",
+  UR:"✨ 虹色の光！UR級の世界遺産を検知！",
+  SSR:"🔥 危険級（SSR）の世界遺産を発見…！",
+  SR:"⭐ 黄金の光！SR以上の世界遺産を検知！",
+  R:"🔵 青い光…何か見つけたみたい",
+  C:"⚪ 静かな光…調査中"
+};
+async function showFx(times, results, rewardTotal, newCount){
+  if(reducedMotion) return;
   const best = RARITIES.find(r=>results.some(x=>x.site.rarity===r));
+  /* ---- フェーズ1: 光る球が回る（色でレア度を予告） ---- */
+  fxPhase = 1;
+  const fxEl = $("fx");
+  fxEl.className = `fx fx-${times} best-${best} spinning-phase`;
+  const orb = (rarity, delay, size) =>
+    `<div class="fx-orb orb-${rarity}" style="animation-delay:${delay}ms;--os:${size}px"></div>`;
+  let orbs = "";
+  if(times === 1) orbs = `<div class="fx-orbs one">${orb(best,0,190)}</div>`;
+  else if(times === 10)
+    orbs = `<div class="fx-orbs ten">${results.map((x,i)=>orb(x.site.rarity,i*90,86)).join("")}</div>`;
+  else
+    orbs = `<div class="fx-orbs hundred">${results.map((x,i)=>orb(x.site.rarity,(i%10)*60,44)).join("")}</div>`;
+  $("fxCenter").innerHTML = `
+    <div class="fx-beam beam-${best}"></div>
+    <div class="fx-kicker">${times===1?"1回調査":times+"連調査"} …</div>
+    ${orbs}
+    <div class="fx-teaser teaser-${best}">${FX_TEASER[best]}</div>`;
+  $("fxParticles").innerHTML = "";
+  playNotes(times===100 ? [196,262,330,392,523,659] : times===10 ? [262,330,392,523] : [330,440,554],
+    130, "sine", 0.09);
+  if(navigator.vibrate) navigator.vibrate(times===100 ? [30,60,30,60,30] : 25);
+  await fxWait(times===100 ? 2900 : times===10 ? 2300 : 1600);
+  if(fxPhase === 0) return; /* 閉じられた */
+  /* ---- フェーズ2: 結果発表 ---- */
+  fxPhase = 2;
   const counts = {};
   for(const x of results) counts[x.site.rarity] = (counts[x.site.rarity]||0)+1;
   const bestSite = results.find(x=>x.site.rarity===best).site;
@@ -478,10 +525,8 @@ function showFx(times, results, rewardTotal, newCount){
   }
   const duration = times===100 ? 3800 : times===10 ? 3000
     : (RARITY_RANK[best]<=1 ? 2400 : 1500);
-  return new Promise(resolve=>{
-    fxResolve = resolve;
-    fxTimer = setTimeout(closeFx, duration);
-  });
+  await fxWait(duration);
+  closeFx();
 }
 
 async function pull(times){
@@ -498,9 +543,6 @@ async function pull(times){
   void globe.offsetWidth;
   globe.classList.add(times===100 ? "spin100" : times===10 ? "spin10" : "spin1");
   renderHeader();
-  playNotes(times===100 ? [262,392,523,659] : times===10 ? [330,440,554] : [392,523], 70, "sine", 0.1);
-
-  await sleep(times===100 ? 1500 : times===10 ? 1050 : 650);
 
   const drawn = [];
   for(let i=0;i<times;i++){
@@ -871,7 +913,7 @@ $("resetBtn").onclick = ()=>{
 /* ================= 初期化 ================= */
 $("dexRegion").innerHTML = `<option value="">全地域</option>` +
   REGION_KEYS.map(r=>`<option value="${r}">${REGION_LABEL[r]} (${fmt(regionCounts[r])})</option>`).join("");
-$("fx").addEventListener("click", closeFx);
+$("fx").addEventListener("click", fxClicked);
 $("soundBtn").onclick = ()=>{
   state.sound = !state.sound; save();
   $("soundBtn").textContent = state.sound ? "🔊 演出サウンド ON" : "🔇 演出サウンド OFF";
