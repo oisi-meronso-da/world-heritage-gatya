@@ -296,7 +296,7 @@ function renderRegions(){
 
 /* ================= 写真（Wikipedia） =================
    記事タイトルで一括取得し、取れないものは検索で補う。結果はキャッシュ */
-const IMG_CACHE_KEY = "worldHeritageGatyaImgV2";
+const IMG_CACHE_KEY = "worldHeritageGatyaImgV3";
 let imgCache = {};
 try{ imgCache = JSON.parse(localStorage.getItem(IMG_CACHE_KEY) || "{}"); }catch(e){}
 function saveImgCache(){
